@@ -285,10 +285,30 @@ added for it.
   had fully closed and settled. `(hover: hover)` is true only for pointers that can genuinely
   hover (mouse, trackpad, stylus), false for touchscreens, so it now only applies where a real
   hover exists to eventually leave — verified the same background reads transparent after a
-  touch tap, and unchanged (still applies) on a real mouse hover. **This is very likely what
-  kept reading as "closing still looks off" through every clip-path/opacity/border-color fix in
-  this file that measured out fine in isolation** — none of that timing work could have touched
-  it, because it was never a timing bug.
+  touch tap, and unchanged (still applies) on a real mouse hover. This was a real bug and a
+  reasonable suspect for "closing still looks off," but **it was not the whole story — the
+  report persisted after this shipped too.** See the next entry: there's a second, separate
+  native-browser mechanism that looks almost identical and that this fix cannot touch.
+- **`-webkit-tap-highlight-color` was never set, anywhere in the site, and is a DIFFERENT
+  mechanism from the `:hover`-stuck bug above — fixing one does nothing for the other.** `:hover`
+  is a CSS pseudo-class this stylesheet controls, so sampling `getComputedStyle(...).background`
+  after a `touchscreen.tap()` (exactly how the `:hover` bug above was found and verified) can
+  confirm or rule it out. The tap highlight is different in kind: a native, compositor-level
+  flash the browser paints on top of *any* tapped link or button, outside the page's computed
+  styles entirely — `getComputedStyle` cannot see it, so that same verification method could not
+  have detected it, and didn't. Left at its default, every single tap on the burger icon or a
+  drawer link/CTA — i.e. every open and every close — flashed the browser's default translucent
+  gray/black highlight rectangle over that element, on top of whatever this stylesheet was
+  animating, independent of and in addition to the `:hover` bug. Fixed by setting
+  `-webkit-tap-highlight-color: transparent` on the global `a`/`button` base rules (not scoped to
+  just the nav — it's a reset-level concern, and every production site disables this
+  deliberately for the same reason). **If `NavBar.jsx`/`MobileDrawer.jsx` or its surrounding
+  global CSS reset doesn't already set this, that's an extremely easy thing to miss precisely
+  because it's invisible to any computed-style-based testing — it only shows up as a visible
+  flash on an actual touchscreen tap, which is also why it took this many rounds to surface:
+  every fix up to this point was verified by sampling computed styles, which structurally cannot
+  see a native UA paint overlay. Don't assume "verified via getComputedStyle" has ruled out every
+  possible visual artifact — it only rules out the ones that are themselves computed styles.**
 
 **Selector/location:** `.mobile-drawer`, `.mobile-drawer.open`, `.mobile-drawer-inner`,
 `.mobile-drawer-inner a`, `.mobile-drawer-inner .drawer-cta` — site.css. **Found in:**

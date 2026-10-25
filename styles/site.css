@@ -5,8 +5,26 @@ body { background: var(--uxh-bg); color: var(--uxh-fg); font-family: var(--uxh-f
 /* height:auto so the width/height attributes (there for layout stability) act as an
    aspect ratio rather than a fixed height. Rules that set an explicit height win. */
 img { display: block; max-width: 100%; height: auto; }
-a { color: inherit; text-decoration: none; }
-button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; padding: 0; }
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; padding: 0; -webkit-tap-highlight-color: transparent; }
+/* -webkit-tap-highlight-color is a DIFFERENT mechanism from the :hover
+   rules guarded with @media (hover: hover) in the mobile nav/drawer
+   section below, and neither fixes the other. :hover is a CSS
+   pseudo-class the page's own stylesheet controls; the tap highlight is
+   a native, compositor-level flash the browser paints on top of ANY
+   tapped link/button, completely outside the page's computed styles —
+   getComputedStyle can't see it, so no amount of sampling backgroundColor
+   after a touchscreen.tap() (as used to find/verify the :hover fix)
+   could ever have detected or ruled it out. Left at its default here,
+   every tap on the burger icon or a drawer link/CTA — i.e. every single
+   open and close of the mobile drawer — flashes the browser's default
+   gray/black translucent highlight rectangle over that element on top
+   of whatever this stylesheet is doing, independent of and in addition
+   to the :hover-stuck bug already fixed. Set to transparent globally
+   (standard practice — virtually every production site disables this
+   deliberately) rather than scoped to just the nav, since it's a global
+   reset-level concern and leaving it on elsewhere would be inconsistent
+   for no benefit. */
 
 /* Accent + mood theming */
 html { --site-accent: var(--uxh-yolk); --site-accent-fg: #1f1402; }
