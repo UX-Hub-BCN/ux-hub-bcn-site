@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: npm install node-ical@0.20.1
+      - run: npm install node-ical@0.20.0
       - run: node scripts/refresh-events.mjs
       - name: Commit if anything changed
         run: |
